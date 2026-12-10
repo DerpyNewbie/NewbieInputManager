@@ -13,7 +13,7 @@ namespace DerpyNewbie.InputMan.UI
         private TMP_Text text;
         [SerializeField]
         private NewbieInputProvider inputProvider;
-        [SerializeField] [Tooltip("Moves this view to the top of its parent while the input value exceeds this threshold")]
+        [SerializeField] [Tooltip("Moves this view to the top of its parent while the absolute input value exceeds this threshold")]
         private float activeThreshold = 0.8f;
 
         public NewbieInputProvider InputProvider
@@ -39,7 +39,7 @@ namespace DerpyNewbie.InputMan.UI
                 slider.value = value;
             }
 
-            if (activeThreshold < value)
+            if (activeThreshold < Mathf.Abs(value))
             {
                 transform.SetSiblingIndex(0);
             }

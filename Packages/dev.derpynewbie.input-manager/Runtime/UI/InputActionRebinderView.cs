@@ -29,6 +29,8 @@ namespace DerpyNewbie.InputMan.UI
         private NewbieInputAction _targetInputAction;
         private NewbieInputProvider _nextBinding;
         private NewbieInputProvider _lastBinding;
+        private bool _nextIsInverted;
+        private bool _lastIsInverted;
         private RebindingState _rebindingState;
 
         private const string LogPrefix = "[InputActionRebinderView]";
@@ -53,6 +55,8 @@ namespace DerpyNewbie.InputMan.UI
             }
 
             _nextBinding = detected;
+            // Bind negative inputs (e.g. thumbstick left/down) inverted so the action reads a positive value
+            _nextIsInverted = detected.ReadValue() < 0;
             _rebindingState = RebindingState.Confirming;
 
             if (nextBindingView)
@@ -62,7 +66,7 @@ namespace DerpyNewbie.InputMan.UI
         }
 
         /// <summary>
-        /// Find the highest priority input provider whose value exceeds the detection threshold
+        /// Find the highest priority input provider whose absolute value exceeds the detection threshold
         /// </summary>
         /// <returns>The detected provider, or null if none of the providers are active</returns>
         private NewbieInputProvider FindActiveInputProvider()
@@ -70,7 +74,7 @@ namespace DerpyNewbie.InputMan.UI
             NewbieInputProvider result = null;
             foreach (var inputProvider in inputManager.InputProviders)
             {
-                if (inputProvider == null || inputDetectionThreshold > inputProvider.ReadValue())
+                if (inputProvider == null || inputDetectionThreshold > Mathf.Abs(inputProvider.ReadValue()))
                 {
                     continue;
                 }
@@ -96,7 +100,9 @@ namespace DerpyNewbie.InputMan.UI
 
             _targetInputAction = action;
             _lastBinding = action.binding;
+            _lastIsInverted = action.isInverted;
             _nextBinding = null;
+            _nextIsInverted = false;
             _rebindingState = RebindingState.WaitingForInput;
             _inputWaitingTimer = 0f;
 
@@ -118,7 +124,7 @@ namespace DerpyNewbie.InputMan.UI
                 return;
             }
 
-            EndRebinding(_nextBinding);
+            EndRebinding(_nextBinding, _nextIsInverted);
         }
 
         public void CancelBinding()
@@ -135,16 +141,19 @@ namespace DerpyNewbie.InputMan.UI
                 return;
             }
 
-            EndRebinding(_lastBinding);
+            EndRebinding(_lastBinding, _lastIsInverted);
         }
 
-        private void EndRebinding(NewbieInputProvider binding)
+        private void EndRebinding(NewbieInputProvider binding, bool isInverted)
         {
             _targetInputAction.binding = binding;
+            _targetInputAction.isInverted = isInverted;
 
             _targetInputAction = null;
             _nextBinding = null;
             _lastBinding = null;
+            _nextIsInverted = false;
+            _lastIsInverted = false;
             _rebindingState = RebindingState.None;
             _inputWaitingTimer = 0f;
 
